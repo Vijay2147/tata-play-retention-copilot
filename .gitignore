@@ -1,5 +1,4 @@
-
-# Virtual environments
+# Python virtual environment
 .venv/
 venv/
 env/
@@ -12,10 +11,19 @@ __pycache__/
 .env
 .env.*
 
-# Generated databases
+# Generated database and model
 data/*.db
 data/*.sqlite
 data/*.sqlite3
+data/*.joblib
+
+# Generated modelling outputs
+data/clean/modeling_table.csv
+data/clean/train_data.csv
+data/clean/validation_data.csv
+data/clean/test_data.csv
+data/clean/feature_importance.csv
+data/clean/subscriber_churn_predictions.csv
 
 # Editor and OS files
 .vscode/
