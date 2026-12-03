@@ -91,6 +91,8 @@ The project includes four core SQL analyses:
 3. Subscriber revenue ranking within each city using window functions.
 4. Running recharge total for subscriber TP00010.
 
+Validation note: The city-level revenue ranking matches the project reference for six cities. Kolkata has two subscribers tied at rank 1 in the generated database, whereas the project reference expects three. The SQL ranking logic and recharge records for the two top-ranked Kolkata subscribers were checked. The actual result has been retained without modification rather than forcing the expected reference count.
+
 ## Database
 
 The SQLite database is generated at:
