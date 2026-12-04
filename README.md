@@ -1002,6 +1002,81 @@ The CSV contains exactly four columns:
 
 Final evaluation: **146 readable tickets, 97.26% few-shot accuracy, and 100% valid few-shot labels.**
 
+## Task 3 – Validated Structured Extraction with Retry and Graceful Failure (8 Marks)
+
+### Objective
+Extract structured information from all 150 support tickets using Pydantic validation, LangChain's `PydanticOutputParser`, and a retry mechanism. Invalid or unextractable tickets are sent for manual review rather than silently accepted.
+
+### Pydantic Data Model
+Created a `TicketRecord` model with the following fields:
+
+- `subscriber_id`: Optional string
+- `category`: Literal values — `billing`, `signal`, `plan_change`, `cancellation`, or `other`
+- `urgency`: Integer constrained between 1 and 5
+- `wants_refund`: Boolean
+
+Pydantic validation tests confirmed that:
+- The string `"3"` is converted to integer `3`.
+- An urgency value of `9` is rejected.
+- An unsupported category such as `"refund"` is rejected.
+
+### Extraction Pipeline
+- Used `PydanticOutputParser` to validate the LLM's structured JSON response.
+- Included parser format instructions in the prompt using `.partial()`.
+- Built the extraction pipeline using LangChain's pipe operator.
+- On a parsing or validation failure, retried up to two additional times.
+- Each retry included the previous invalid assistant response and a user message beginning with `VALIDATION ERROR:`.
+- Tickets that remained invalid after both retries were assigned `manual_review`.
+- Processed all 150 original tickets in their original order, including the four unreadable tickets.
+
+### Results
+
+| Metric | Result |
+|---|---:|
+| Total tickets processed | 150 |
+| Valid on first attempt | 118 |
+| Valid after retry | 28 |
+| Manual review | 4 |
+| First-attempt failures | 32 |
+| Valid records | 146 |
+| Records with `wants_refund = True` | 31 |
+| Records with null `subscriber_id` | 75 |
+
+### API Reliability Metrics
+
+| Metric | Result |
+|---|---:|
+| Logical LLM requests | 186 |
+| Total mock API calls | 209 |
+| Recovered rate-limit responses | 23 |
+
+The LLM client successfully recovered from all rate-limit responses encountered during this extraction run.
+
+### Output File
+
+Saved the structured extraction results to:
+
+`outputs/ticket_extractions.jsonl`
+
+Each JSONL record contains:
+- `ticket_id`
+- `status`
+- `attempts`
+- `record` — the validated structured extraction, or a null value for manual-review cases.
+
+### Validation
+
+Verified that the JSONL file contains exactly 150 records and valid JSON on every line.
+
+Status distribution:
+- `success`: 146
+- `manual_review`: 4
+
+The four unreadable tickets were retained for manual review rather than discarded.
+
+### Conclusion
+
+The extraction pipeline successfully produced 146 validated records and flagged four tickets for manual review. Pydantic validation, bounded retries, and graceful failure handling improved extraction reliability while preserving all original tickets.
 
 ## Project Status
 
