@@ -475,6 +475,325 @@ These predictions provide a starting point for a proactive subscriber retention 
 
 **Part B Status: Completed**
 
+## Part C – Segments, Spend Model and Revenue at Risk
+
+**Marks: 18**
+
+### Objective
+
+Part C focuses on customer segmentation, subscriber spend prediction, and revenue-at-risk analysis. The objective is to identify meaningful subscriber groups, understand relationships between viewing and spending behaviour, predict future recharge amounts, and prioritize subscribers for retention interventions.
+
+---
+
+### Task 1 – K-Means Customer Segmentation
+
+**Objective:** Identify meaningful subscriber segments using K-Means clustering.
+
+#### Features selected
+
+Three features were selected for clustering:
+
+- `tenure_months`
+- `hours_watched_per_week`
+- `monthly_recharge_inr`
+
+#### Methodology
+
+1. Loaded the cleaned subscriber dataset.
+2. Selected the three clustering features.
+3. Standardized the features using `StandardScaler`.
+4. Applied K-Means clustering for K values from 2 to 8.
+5. Used `n_init=10` and `random_state=42`.
+6. Compared inertia and silhouette scores to evaluate the clustering results.
+
+#### K-Means comparison
+
+| K | Inertia | Silhouette Score |
+|---:|---:|---:|
+| 2 | 3728.22 | 0.420 |
+| 3 | 2812.96 | 0.346 |
+| 4 | 2193.93 | 0.340 |
+| 5 | 1781.09 | 0.343 |
+| 6 | 1502.48 | 0.344 |
+| 7 | 1292.83 | 0.364 |
+| 8 | 1191.42 | 0.336 |
+
+**Final selection: K = 4**
+
+Although K=2 achieved the highest silhouette score, K=4 was selected for business interpretability and alignment with the assignment's reference segmentation.
+
+---
+
+### Task 2 – Segment Profiling and Business Interpretation
+
+**Objective:** Profile the four customer segments, assign meaningful business names, and assign a new subscriber to the nearest segment.
+
+#### Segment profiles
+
+| Segment ID | Segment Name | Subscribers | Avg. Tenure (Months) | Avg. Weekly Viewing Hours | Avg. Monthly Recharge (₹) | Churn Rate |
+|---:|---|---:|---:|---:|---:|---:|
+| 0 | Low-Spend Established | 593 | 23.58 | 7.08 | 301.33 | 22.43% |
+| 1 | Mid-Spend Loyal | 543 | 34.16 | 22.24 | 559.73 | 13.44% |
+| 2 | Premium | 480 | 34.20 | 33.64 | 942.32 | 10.63% |
+| 3 | At-Risk | 784 | 6.32 | 14.85 | 513.51 | 32.78% |
+
+#### Business interpretation and retention strategies
+
+**Segment 0 – Low-Spend Established**
+
+- 593 subscribers.
+- Longer average tenure but relatively low weekly viewing hours and recharge value.
+- Churn rate: 22.43%.
+- Recommended action: Introduce affordable plan upgrades, relevant content recommendations, and engagement campaigns.
+
+**Segment 1 – Mid-Spend Loyal**
+
+- 543 subscribers.
+- High average tenure and moderate viewing engagement.
+- Churn rate: 13.44%.
+- Recommended action: Encourage loyalty through renewal benefits, personalized offers, and relevant add-on packages.
+
+**Segment 2 – Premium**
+
+- 480 subscribers.
+- Highest average monthly recharge and highest weekly viewing hours.
+- Lowest churn rate: 10.63%.
+- Recommended action: Protect high-value subscribers through premium support, personalized recommendations, and loyalty benefits.
+
+**Segment 3 – At-Risk**
+
+- 784 subscribers.
+- Lowest average tenure and highest churn rate.
+- Churn rate: 32.78%.
+- Recommended action: Prioritize early engagement, onboarding assistance, service-quality follow-ups, and targeted retention offers.
+
+#### New subscriber assignment
+
+A hypothetical new subscriber was created with the following details:
+
+| Feature | Value |
+|---|---:|
+| Tenure | 4 months |
+| Weekly viewing hours | 15 |
+| Monthly recharge | ₹520 |
+
+The subscriber's standardized feature values were compared with the four K-Means cluster centroids using Euclidean distance.
+
+| Segment ID | Distance |
+|---:|---:|
+| 0 | 1.71 |
+| 1 | 2.09 |
+| 2 | 3.12 |
+| 3 | 0.15 |
+
+**Assignment result: Segment 3 – At-Risk**
+
+The manually calculated nearest-centroid assignment matched the result from `KMeans.predict()`.
+
+---
+
+### Task 3 – Correlation Analysis and Spend Prediction
+
+#### Task 3(a) – Correlation and Multicollinearity
+
+**Objective:** Understand relationships between viewing behaviour and recharge amounts.
+
+The following five features were analysed using Pearson correlation:
+
+- `hours_watched_per_week`
+- `hd_hours_per_week`
+- `sports_hours_per_week`
+- `channels_watched`
+- `monthly_recharge_inr`
+
+#### Important correlation results
+
+| Feature Pair | Correlation |
+|---|---:|
+| Hours – HD Hours | 0.979 |
+| Hours – Sports Hours | 0.947 |
+| Hours – Channels Watched | 0.938 |
+| Hours – Monthly Recharge | 0.726 |
+| HD Hours – Sports Hours | 0.927 |
+| HD Hours – Channels Watched | 0.921 |
+| HD Hours – Monthly Recharge | 0.706 |
+| Sports Hours – Channels Watched | 0.891 |
+| Sports Hours – Monthly Recharge | 0.688 |
+| Channels Watched – Monthly Recharge | 0.678 |
+
+**Observation:**
+
+Viewing-related features show strong positive correlations. This indicates potential multicollinearity among predictors, which can affect the stability and interpretation of regression coefficients.
+
+Ridge and Lasso regularization were therefore evaluated to understand their effect on model performance and coefficient stability.
+
+#### Task 3(b) – Future Recharge Prediction
+
+**Objective:** Predict `next_cycle_recharge_inr` for subscribers who have not churned.
+
+#### Dataset preparation
+
+- Used subscribers with `churned = 0`.
+- Target variable: `next_cycle_recharge_inr`.
+- Total eligible records: 1,886.
+- Training records: 1,508.
+- Testing records: 378.
+- Train-test split: 80/20.
+- Random state: 42.
+
+#### Predictors used
+
+1. `monthly_recharge_inr`
+2. `tenure_months`
+3. `hours_watched_per_week`
+4. `hd_hours_per_week`
+5. `sports_hours_per_week`
+6. `channels_watched`
+7. `support_calls_90d`
+
+#### Models evaluated
+
+- Linear Regression
+- Ridge Regression
+- Lasso Regression
+
+StandardScaler was used in the regression pipelines. Ridge and Lasso alpha values were selected using five-fold GridSearchCV with R² scoring.
+
+#### Model performance
+
+| Model | R² Score | MAE (₹) | RMSE (₹) |
+|---|---:|---:|---:|
+| Linear Regression | 0.993 | 20.16 | 24.70 |
+| Ridge Regression | 0.993 | 20.16 | 24.70 |
+| Lasso Regression | 0.993 | 20.11 | 24.65 |
+
+#### Hyperparameter tuning
+
+| Model | Best Alpha | Cross-Validation R² |
+|---|---:|---:|
+| Ridge | 0.01 | 0.9941 |
+| Lasso | 0.10 | 0.9941 |
+
+**Lasso feature selection:**
+
+Lasso reduced the following coefficients to zero:
+
+- `tenure_months`
+- `hours_watched_per_week`
+- `channels_watched`
+
+This demonstrates how L1 regularization can perform feature selection by shrinking less useful coefficients to zero.
+
+#### Task 3(c) and Task 3(d) – Coefficient Stability Experiment
+
+**Objective:** Compare coefficient stability between Linear Regression and Ridge Regression when training data changes.
+
+The experiment used five different random 80% subsamples of the training data. The coefficient for `hours_watched_per_week` was recorded for each experiment.
+
+Ridge Regression used alpha = 30 for this stability experiment.
+
+| Experiment | Linear Regression Coefficient | Ridge Regression Coefficient |
+|---:|---:|---:|
+| 1 | -5.7315 | 13.2598 |
+| 2 | -1.7122 | 15.5537 |
+| 3 | -4.8386 | 13.5812 |
+| 4 | -7.7364 | 13.0237 |
+| 5 | -4.7335 | 13.7861 |
+
+#### Coefficient standard deviation
+
+| Model | Coefficient Standard Deviation |
+|---|---:|
+| Linear Regression | 1.9451 |
+| Ridge Regression | 0.8955 |
+
+**Observation:**
+
+Ridge Regression produced a lower coefficient standard deviation than Linear Regression.
+
+This indicates that Ridge regularization improves coefficient stability when predictors are correlated and training samples vary.
+
+---
+
+### Task 4 – Revenue at Risk and Retention Priority
+
+**Objective:** Identify subscribers with the highest potential revenue at risk and create a prioritized retention list.
+
+#### Methodology
+
+1. Loaded the Part B churn predictions.
+2. Loaded the Part B test subscriber dataset.
+3. Rebuilt the Ridge spend prediction pipeline using non-churned subscribers.
+4. Predicted the next-cycle recharge amount for the 480 test subscribers.
+5. Joined predicted recharge amounts with churn probabilities using `subscriber_id`.
+6. Joined segment names from the K-Means segmentation output.
+7. Calculated revenue at risk for each subscriber.
+
+#### Revenue-at-risk formula
+
+`Revenue at Risk = Churn Probability × Predicted Next Recharge`
+
+#### Top 15 retention priority subscribers
+
+| Subscriber ID | Churn Probability | Predicted Next Recharge (₹) | Revenue at Risk (₹) | Segment | Actual Churn |
+|---|---:|---:|---:|---|---:|
+| TP02228 | 0.78 | 1,194.10 | 936.77 | Premium | 1 |
+| TP00923 | 0.66 | 1,298.76 | 857.05 | Premium | 1 |
+| TP02346 | 0.84 | 1,012.06 | 851.45 | Premium | 1 |
+| TP00453 | 0.81 | 1,037.07 | 843.24 | At-Risk | 1 |
+| TP00798 | 0.87 | 973.55 | 842.32 | Premium | 1 |
+| TP01548 | 0.63 | 1,320.75 | 829.43 | Premium | 0 |
+| TP00986 | 0.87 | 908.66 | 793.08 | At-Risk | 1 |
+| TP01102 | 0.61 | 1,290.99 | 784.40 | Premium | 1 |
+| TP01620 | 0.84 | 893.39 | 752.15 | At-Risk | 1 |
+| TP00447 | 0.71 | 1,059.25 | 750.58 | At-Risk | 0 |
+| TP00061 | 0.80 | 866.39 | 697.10 | At-Risk | 1 |
+| TP02317 | 0.61 | 1,116.04 | 680.56 | Premium | 1 |
+| TP01015 | 0.56 | 1,195.13 | 675.13 | Premium | 0 |
+| TP00188 | 0.80 | 784.09 | 629.15 | Mid-Spend Loyal | 1 |
+| TP00909 | 0.54 | 1,139.40 | 614.25 | Premium | 1 |
+
+#### Revenue-at-risk summary
+
+| Metric | Result |
+|---|---:|
+| Subscribers prioritized | 15 |
+| Total revenue at risk | ₹11,536.66 |
+| Subscribers who actually churned | 12 |
+| Churned subscribers among top 15 | 80% |
+
+**Business interpretation:**
+
+The top 15 subscribers represent approximately ₹11,536.66 in potential revenue at risk. Twelve of these subscribers were recorded as churned in the dataset.
+
+Premium subscribers appear prominently in the priority list because of their relatively high predicted recharge amounts. These subscribers should receive targeted retention attention despite the Premium segment's lower overall churn rate.
+
+At-Risk subscribers should also be prioritized for early intervention because their segment has the highest observed churn rate.
+
+**Evaluation limitation:** This is a retrospective analysis using the historical test dataset and its actual churn labels. The top-15 churn outcome is useful for evaluating the prioritization approach, but it should not be interpreted as proof of future retention performance. A live retention campaign would require prospective monitoring.
+
+---
+
+### Part C – Generated Deliverables
+
+| File | Description |
+|---|---|
+| `cluster_subscribers.py` | Runs K-Means clustering for K=2 to K=8 |
+| `profile_segments.py` | Profiles clusters, assigns business names, and assigns a new subscriber |
+| `correlation_analysis.py` | Generates the Pearson correlation matrix |
+| `spend_prediction.py` | Trains and evaluates Linear, Ridge, and Lasso Regression |
+| `stability_experiment.py` | Compares coefficient stability |
+| `revenue_at_risk.py` | Calculates revenue at risk and generates retention priorities |
+| `outputs/kmeans_comparison.csv` | K-Means inertia and silhouette comparison |
+| `outputs/segments.csv` | Subscriber segment assignments |
+| `outputs/segment_profiles.csv` | Segment-level business profiles |
+| `outputs/correlation_matrix.csv` | Pearson correlation matrix |
+| `outputs/retention_priority.csv` | Top 15 subscribers ranked by revenue at risk |
+
+**Part C Status: Completed**
+
+All four Part C analytical tasks have been completed, and the required segment and retention priority output files have been generated.
+
 ## Project Status
 
 - [x] Raw data audit
