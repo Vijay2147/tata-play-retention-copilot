@@ -918,6 +918,91 @@ Live API execution was not required for offline mock validation.
 
 **Task 1 status: Implementation and offline validation completed.**
 
+
+### Task 2 – Few-Shot Ticket Classification (6 Marks)
+
+**Objective:** Compare weak prompting, strong zero-shot prompting and few-shot prompting for classifying Tata Play customer support tickets.
+
+#### Dataset Preparation
+
+- Source: `data/raw/tickets.csv`
+- Original tickets: 150
+- Unreadable tickets containing `...`: 4
+- Readable tickets evaluated: 146
+- Few-shot examples: `data/raw/few_shot_examples.csv`
+- Supplied examples: 13 across four categories.
+
+The four classification labels are:
+- `billing`
+- `signal`
+- `plan_change`
+- `cancellation`
+
+The four unreadable tickets were excluded from evaluation.
+
+#### Prompting Experiments
+
+Three prompt strategies were evaluated:
+
+1. **Weak prompt:** A deliberately minimal system prompt without classification instructions or examples.
+2. **Strong zero-shot prompt:** Clear role definition, category descriptions, classification rules and strict output-format instructions, without examples.
+3. **Few-shot prompt:** The strong zero-shot instructions supplemented with all 13 supplied examples.
+
+The implementation uses LangChain's `ChatPromptTemplate.from_messages`, a custom Python LLM function and `StrOutputParser()`.
+
+The pipeline uses the LangChain pipe operator:
+
+`prompt | call_model | StrOutputParser()`
+
+The custom function converts LangChain messages into the format expected by `llm_client.py`. The supplied `mock_llm.py` was not modified.
+
+#### Evaluation Results
+
+| Experiment | Valid labels | Accuracy |
+|---|---:|---:|
+| Weak prompt | 0/146 | 0.00% |
+| Strong zero-shot | 146/146 | 84.25% |
+| Few-shot | 146/146 | 97.26% |
+
+Each experiment made 164 mock API calls:
+- 146 successful classification requests.
+- 18 recovered rate-limit retries.
+
+Few-shot prompting improved accuracy by 13.01 percentage points over strong zero-shot prompting.
+
+#### Few-Shot Misclassification Analysis
+
+Four tickets were misclassified:
+
+| Ticket ID | Actual category | Predicted category |
+|---|---|---|
+| T0041 | plan_change | billing |
+| T0094 | cancellation | signal |
+| T0110 | signal | cancellation |
+| T0136 | signal | cancellation |
+
+These errors involve competing or contrasting intents. For example, T0110 and T0136 explicitly state that the customer does not want to cancel, while reporting a signal problem.
+
+This demonstrates the importance of identifying the customer's primary intent and correctly interpreting negation.
+
+#### Chain-of-Thought Prompting Discussion
+
+Chain-of-thought prompting could help the classifier distinguish the customer's primary intent from secondary issues, especially when a ticket contains conflicting or negated requests. However, it is not necessary for this task because few-shot prompting already achieves 97.26% accuracy, and additional reasoning can increase token usage, latency and cost.
+
+#### Output File
+
+`outputs/ticket_classification.csv`
+
+The CSV contains exactly four columns:
+
+- `ticket_id`
+- `true_category`
+- `zero_shot`
+- `few_shot`
+
+Final evaluation: **146 readable tickets, 97.26% few-shot accuracy, and 100% valid few-shot labels.**
+
+
 ## Project Status
 
 - [x] Raw data audit
