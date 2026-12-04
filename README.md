@@ -794,6 +794,130 @@ At-Risk subscribers should also be prioritized for early intervention because th
 
 All four Part C analytical tasks have been completed, and the required segment and retention priority output files have been generated.
 
+## Part D – Support Copilot: Prompts, Validation, Retrieval and Retention Briefs
+
+### Task 1 – Reliable LLM Client
+
+**Objective:** Build a reusable LLM client that supports the supplied offline mock API and an optional live API endpoint, with reliable error handling and retry behaviour.
+
+#### Implementation
+
+Created `llm_client.py` with the following function:
+
+`call_llm(messages, temperature=0.0, max_tokens=300)`
+
+Key capabilities:
+
+- Constructs the required authorization headers and chat-completion request payload.
+- Uses the supplied `mock_llm.py` by default.
+- Supports an optional live endpoint using environment variables.
+- Handles successful HTTP 200 responses and extracts assistant message content.
+- Retries HTTP 429 rate-limit responses using exponential backoff.
+- Does not retry HTTP 400, 401 or 404 responses.
+- Detects `finish_reason = "length"` and raises a warning when the response is truncated.
+- Uses a configurable request timeout.
+
+#### Configuration
+
+Default offline mode:
+
+`LLM_MODE=mock`
+
+Optional live mode:
+
+- `LLM_MODE=live`
+- `OPENROUTER_API_KEY` – API key for the live endpoint.
+- `LLM_URL` – optional endpoint URL; defaults to the OpenRouter chat-completions endpoint.
+
+The API key is read from an environment variable and is not stored in the source code.
+
+#### Validation results
+
+| Test | Expected Behaviour | Result |
+|---|---|---|
+| Basic request | Successful mock response | Passed |
+| HTTP 401 | Raise error without retry | Passed |
+| HTTP 404 | Raise error without retry | Passed |
+| Token truncation | Generate warning for `finish_reason = length` | Passed |
+| HTTP 429 | Retry with exponential backoff | Passed |
+| 30-call validation | 30 successful responses using 33 total mock calls | Passed |
+
+#### Demonstration 1 – Basic successful request
+
+```python
+import mock_llm
+from llm_client import call_llm
+
+mock_llm.reset()
+
+messages = [
+    {"role": "user", "content": "Hello, how can you help me?"}
+]
+
+response = call_llm(messages)
+print(response)
+```
+
+Expected output:
+
+```text
+I am a mock assistant. I can classify tickets, extract ticket fields, answer policy questions and write retention briefs.
+```
+
+#### Demonstration 2 – Rate-limit recovery
+
+The mock API returns HTTP 429 on every ninth request. The client retries the request and successfully recovers.
+
+Validation result:
+
+```text
+Successful responses: 30
+Total mock calls: 33
+Rate-limited responses recovered: 3
+```
+
+#### Demonstration 3 – Token truncation
+
+A request with a small token limit triggers the truncation warning.
+
+```python
+response = call_llm(
+    [{"role": "user", "content": "Hello"}],
+    max_tokens=3
+)
+
+print(response)
+```
+
+Observed behaviour:
+
+```text
+RuntimeWarning: The model response was cut short because it reached the max_tokens limit.
+Response: I am
+```
+
+#### Demonstration 4 – Live endpoint configuration
+
+PowerShell environment configuration:
+
+```powershell
+$env:LLM_MODE = "live"
+$env:OPENROUTER_API_KEY = "YOUR_API_KEY"
+$env:LLM_URL = "https://openrouter.ai/api/v1/chat/completions"
+```
+
+The client uses `requests.post()` in live mode and sends the configured API key through the Authorization header.
+
+Live API execution was not required for offline mock validation.
+
+#### Task 1 Deliverables
+
+- `llm_client.py` – reusable LLM client.
+- `mock_llm.py` – supplied deterministic offline mock.
+- `test_llm_errors.py` – test for HTTP 401 and HTTP 404 error handling.
+
+**Task 1 status: Implementation and offline validation completed.**
+
 ## Project Status
 
 - [x] Raw data audit
