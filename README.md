@@ -730,8 +730,6 @@ Part D contains five tasks.
 
 ## Task 1 — LLM Client
 
-**Marks: 6**
-
 A reusable LLM client was implemented in `llm_client.py`.
 
 The client supports:
@@ -759,8 +757,6 @@ A 30-call test was performed.
 The test confirmed that retry handling worked as expected.
 
 ## Task 2 — Few-Shot Ticket Classification
-
-**Marks: 6**
 
 Implemented in:
 
@@ -798,8 +794,6 @@ Four misclassified tickets remained:
 Few-shot prompting substantially improved classification performance.
 
 ## Task 3 — Structured Ticket Extraction with Pydantic
-
-**Marks: 8**
 
 Implemented in:
 
@@ -842,8 +836,6 @@ Output:
 The output contains structured JSON Lines records.
 
 ## Task 4 — RAG Policy Assistant
-
-**Marks: 10**
 
 Implemented in:
 
@@ -924,8 +916,6 @@ The ChromaDB collection was initialized using `get_or_create_collection()` and p
 The vector database is rebuilt in memory from the policy documents during initialization.
 
 ## Task 5 — Retention Copilot
-
-**Marks: 8**
 
 Implemented in:
 
