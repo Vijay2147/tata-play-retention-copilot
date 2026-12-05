@@ -1078,6 +1078,99 @@ The four unreadable tickets were retained for manual review rather than discarde
 
 The extraction pipeline successfully produced 146 validated records and flagged four tickets for manual review. Pydantic validation, bounded retries, and graceful failure handling improved extraction reliability while preserving all original tickets.
 
+## Part D – Task 4: RAG Policy Assistant
+
+### Objective
+
+Built a Retrieval-Augmented Generation (RAG) policy assistant that answers Tata Play subscriber questions using the five supplied policy documents. The assistant retrieves relevant policy context and generates answers grounded only in that context. It returns a fixed fallback response when the retrieved information is insufficient.
+
+### Policy Knowledge Base
+
+- Loaded all five policy documents from `data/policies/`.
+- Split policy text into character-based chunks.
+- Selected chunk size: **400 characters**.
+- Chunk overlap: **60 characters**.
+- Total chunks created: **13**.
+
+| Policy document                | Chunks |
+| ------------------------------ | -----: |
+| cancellation_policy.txt        |      2 |
+| plan_change_policy.txt         |      3 |
+| recharge_and_refund_policy.txt |      3 |
+| retention_offers_policy.txt    |      3 |
+| technical_support_policy.txt   |      2 |
+| **Total**                      | **13** |
+
+### Embeddings and Vector Database
+
+- Embedding model: `sentence-transformers/all-MiniLM-L6-v2`
+- Embedding dimensions: **384**
+- Vector database: ChromaDB
+- Distance metric: cosine similarity
+- Retrieval configuration: top-k = 3
+
+The policy chunks were embedded and stored in an in-memory ChromaDB collection. For each question, the assistant generates a query embedding and retrieves the three most relevant policy chunks.
+
+### Answer Generation and Grounding
+
+The retrieved chunks are passed to the LLM with instructions to:
+
+- Answer using only the supplied policy context.
+- Avoid inventing policy rules, fees, amounts, or timelines.
+- Return the exact fallback response when the context does not contain enough information.
+
+Fallback response:
+
+`I don't have enough information to answer that.`
+
+A retrieval-distance threshold of **0.68** is used as an initial answerability gate. Questions whose top-1 distance exceeds this threshold receive the fallback without calling the LLM.
+
+### Evaluation Results
+
+Evaluated the assistant using all 16 questions in `data/raw/policy_eval.csv`.
+
+| Evaluation metric                          | Result |
+| ------------------------------------------ | -----: |
+| Total evaluation questions                 |     16 |
+| Answerable questions                       |     12 |
+| Unanswerable questions                     |      4 |
+| Top-1 retrieval hits                       |  12/12 |
+| Top-3 retrieval hits                       |  12/12 |
+| Grounded answers containing expected facts |  12/12 |
+| Correct fallback responses                 |    4/4 |
+| Missing answers                            |      0 |
+
+The assistant correctly retrieved the expected policy document for all 12 answerable questions. All 12 generated answers contained the expected fact, and all four unsupported questions received the required fallback response.
+
+### Chunk-Size Experiment
+
+Compared the selected configuration with a smaller chunk configuration.
+
+| Configuration               | Total chunks | Top-1 retrieval hits | Top-3 retrieval hits |
+| --------------------------- | -----------: | -------------------: | -------------------: |
+| 400 characters / 60 overlap |           13 |                12/12 |                12/12 |
+| 200 characters / 30 overlap |           25 |                12/12 |                12/12 |
+
+The smaller chunks did not improve retrieval accuracy on the supplied evaluation set. The 400/60 configuration was retained because it achieved the same measured retrieval performance with fewer chunks.
+
+### Limitations
+
+- The answerability threshold of 0.68 was empirically checked against the supplied 16-question evaluation set. It is an initial threshold, not a universally validated cutoff.
+- Evaluation results apply to the supplied questions and policy documents; broader performance requires testing on additional questions and policy updates.
+- The vector database is initialized in memory, so the policy knowledge base must be rebuilt when the assistant starts.
+- ChromaDB and Sentence Transformers were executed in Google Colab because Windows Application Control blocked native DLL loading in the local environment. No security controls were bypassed.
+
+### Output Files
+
+- `policy_assistant.py` – policy loading, chunking, retrieval, answer generation, and fallback logic.
+- `outputs/rag_eval.csv` – evaluation results for all 16 questions.
+- `outputs/small_chunk_experiment.csv` – comparison of the two chunk-size configurations.
+
+### Conclusion
+
+The RAG policy assistant successfully retrieved relevant policy information, generated grounded answers, and handled unsupported questions with the required fallback response. Both chunk configurations achieved 12/12 retrieval accuracy on the answerable evaluation questions; the 400/60 configuration was selected for its smaller knowledge base.
+
+
 ## Project Status
 
 - [x] Raw data audit
