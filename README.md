@@ -4,7 +4,7 @@ An end-to-end data science and AI project designed to help Tata Play understand 
 
 ---
 
-## Project Overview
+## Overview
 
 Customer retention is an important challenge for subscription-based businesses. Identifying subscribers who may discontinue their service, understanding their behavior, and providing timely retention offers can help reduce churn and protect recurring revenue.
 
@@ -73,17 +73,18 @@ tata-play-retention-copilot/
 │   │   ├── recharges_clean.csv
 │   │   └── subscriber_churn_predictions.csv
 │   │
-│   └── tata_play.db
+│   ├── policies/
+│   │   ├── cancellation_policy.txt
+│   │   ├── plan_change_policy.txt
+│   │   ├── recharge_and_refund_policy.txt
+│   │   ├── retention_offers_policy.txt
+│   │   └── technical_support_policy.txt
+│   │
+│   ├── tataplay.db
+│   └── tata_play_churn_model.joblib
 │
 ├── sql/
 │   └── queries.sql
-│
-├── policy_docs/
-│   ├── cancellation_policy.txt
-│   ├── plan_change_policy.txt
-│   ├── recharge_and_refund_policy.txt
-│   ├── retention_offers_policy.txt
-│   └── technical_support_policy.txt
 │
 ├── outputs/
 │   ├── rag_eval.csv
@@ -92,30 +93,49 @@ tata-play-retention-copilot/
 │   └── ticket_extractions.jsonl
 │
 ├── models/
+│   └── all-MiniLM-L6-v2/       # Local embedding model
 │
-├── generate_data.py
 ├── audit_raw.py
-├── clean_data.py
 ├── build_database.py
-├── run_sql.py
-│
-├── features.py
 ├── build_model_table.py
-├── split_data.py
-│
+├── check_leakage.py
+├── clean_data.py
+├── cluster_subscribers.py
+├── correlation_analysis.py
+├── copilot.py
+├── evaluate_tuned_rf.py
+├── features.py
+├── feature_importance.py
+├── final_test_evaluation.py
+├── generate_data.py
+├── inspect_features.py
 ├── llm_client.py
+├── mock_llm.py
+├── policy_assistant.py
+├── prepare_features.py
+├── preprocess_data.py
+├── profile_segments.py
+├── revenue_at_risk.py
+├── run_sql.py
+├── save_model.py
+├── score_subscribers.py
+├── spend_prediction.py
+├── split_data.py
+├── stability_experiment.py
+├── threshold_analysis.py
 ├── ticket_classifier.py
 ├── ticket_extractor.py
-├── policy_assistant.py
-├── copilot.py
-├── mock_llm.py
+├── train_baseline.py
+├── train_logistic.py
+├── train_random_forest.py
+├── tune_random_forest.py
 │
 ├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
 
-**Note:** Some generated datasets, model files, databases, and other large artifacts are excluded from Git using `.gitignore`. They are generated or supplied as part of the project workflow.
+**Note:** The tree describes the local project layout. The `.gitignore` excludes certain generated files and local assets, including the virtual environment, database, saved model, prediction artifacts, and embedding-model cache. These must be generated or supplied as described in the reproduction instructions.
 
 ---
 
@@ -1046,7 +1066,7 @@ Results:
 
 ---
 
-# Installation and Setup
+# Reproduce
 
 ## Requirements
 
@@ -1109,73 +1129,201 @@ python run_sql.py
 
 ## 5. Build the churn model
 
-Run the feature engineering and modeling workflow:
+Build the model-ready dataset and create the stratified training, validation, and test splits:
 
 ```powershell
 python build_model_table.py
 python split_data.py
 ```
 
-The remaining model training, tuning, threshold selection, evaluation, and prediction steps should be executed using the corresponding Part B analysis workflow.
+Run the model comparison and tuning workflow:
 
-The saved model and subscriber prediction file are required for the retention copilot.
-
-## 6. Run the support copilot
-
-The Part D workflow requires the generated data, SQLite database, policy documents, saved churn model, and prediction files.
-
-Run the RAG and retention-copilot workflow in Google Colab if the local Windows environment blocks the required native dependencies.
-
-The final retention brief output is:
-
-```text
-outputs/retention_briefs.jsonl
+```powershell
+python train_baseline.py
+python train_logistic.py
+python train_random_forest.py
+python tune_random_forest.py
+python evaluate_tuned_rf.py
 ```
 
----
+Evaluate the business-cost threshold and final test performance:
 
-# GitHub Repository
+```powershell
+python threshold_analysis.py
+python final_test_evaluation.py
+```
 
-Source code and project documentation:
+Run feature importance analysis and save the trained model:
 
-**[Tata Play Subscriber Retention & Support Copilot](https://github.com/Vijay2147/tata-play-retention-copilot)**
+```powershell
+python feature_importance.py
+python save_model.py
+```
 
----
+Generate subscriber-level churn probabilities and risk categories:
 
-# Key Business Insights
+```powershell
+python score_subscribers.py
+```
 
-1. The generated subscriber dataset contains 2,400 unique subscribers after cleaning.
-2. The overall churn rate is 21.42%.
-3. Support-call activity was the strongest feature in the fitted Random Forest model.
-4. The tuned churn model achieved a test ROC-AUC of 0.8599.
-5. The selected business-cost threshold was 0.50, with a test cost of ₹54,300 under the specified assumptions.
-6. The At-Risk customer segment had the highest observed churn rate at 32.78%.
-7. Ridge Regression showed lower coefficient variability than Linear Regression in the tested subsampling experiment.
-8. The top 15 retention-priority subscribers represented ₹11,536.66 in estimated revenue at risk.
-9. Few-shot prompting achieved 97.26% ticket classification accuracy on the evaluated readable tickets.
-10. The ticket extractor produced 146 valid structured records out of 150 tickets, with four records requiring manual review.
-11. The RAG assistant returned grounded answers for 12 policy questions and correctly handled four fallback questions.
-12. The retention copilot generated and validated all 15 requested subscriber briefs without manual-review cases.
+The workflow produces the saved model:
 
----
+`data/tata_play_churn_model.joblib`
 
-# Limitations and Considerations
+and subscriber-level predictions:
 
-1. **Synthetic data:** The project uses generated data. Results may differ when applied to actual subscriber records.
-2. **Retrospective evaluation:** Historical churn predictions and priority results do not guarantee future performance.
-3. **Model generalization:** Model performance should be reassessed using new data and a suitable time-based validation strategy before production deployment.
-4. **Feature importance:** Feature importance indicates model behavior, not causal relationships.
-5. **Multicollinearity:** Several viewing-related features are strongly correlated and can affect coefficient interpretation.
-6. **Segment selection:** K=4 was selected for business interpretability even though K=2 produced a higher silhouette score.
-7. **Spend model performance:** The very high R² should be checked on independent real-world data before relying on it operationally.
-8. **LLM reliability:** LLM-generated outputs can contain incorrect or incomplete information. Structured validation and manual review remain important.
-9. **Policy coverage:** Recommendations are limited to the five policy documents included in the project.
-10. **RAG environment:** The local Windows environment blocked certain native dependencies, so the RAG and copilot execution was validated in Google Colab.
-11. **In-memory vector database:** The policy vector collection is rebuilt from source documents during initialization rather than being maintained as a persistent production database.
-12. **Retention economics:** The business cost assumptions and offer rules are project assumptions and should be validated with actual business stakeholders before deployment.
+`data/clean/subscriber_churn_predictions.csv`
+
+These files are required by the Part D retention copilot.
 
 ---
 
+## 6. Run the Support Copilot
+
+The Part D workflow uses the SQLite database, saved churn model, subscriber prediction file, retention-priority list, and policy documents.
+
+### Environment
+
+The ticket classification and extraction workflows use the supplied mock LLM by default. Live LLM access through OpenRouter is optional.
+
+The RAG policy assistant and retention copilot were validated in Google Colab because the local Windows environment blocked certain PyTorch and ChromaDB native dependencies.
+
+### 1. Prepare the project files
+
+Create a ZIP archive of the project and upload it to Google Colab.
+
+Ensure that the archive includes the following required files and directories:
+
+- `data/tataplay.db`
+- `data/tata_play_churn_model.joblib`
+- `data/clean/subscriber_churn_predictions.csv`
+- `data/policies/`
+- `outputs/retention_priority.csv`
+- `features.py`
+- `policy_assistant.py`
+- `copilot.py`
+- `mock_llm.py`
+- `llm_client.py`
+
+Do not include the local `.venv` directory.
+
+### 2. Install dependencies
+
+Run the following in a Google Colab notebook cell:
+
+```python
+%pip install -q pandas numpy scikit-learn==1.9.1 joblib==1.6.0 pydantic==2.14.4 chromadb==1.5.9 sentence-transformers==6.3.0 langchain-core==1.8.4
+```
+
+### 3. Extract the project archive
+
+Upload `tata_play_copilot.zip` using the Google Colab file upload interface, then extract it:
+
+```python
+import zipfile
+from pathlib import Path
+
+zip_path = "/content/tata_play_copilot.zip"
+extract_dir = Path("/content/tata_play_copilot_fixed")
+
+extract_dir.mkdir(parents=True, exist_ok=True)
+
+with zipfile.ZipFile(zip_path, "r") as archive:
+    archive.extractall(extract_dir)
+
+print("Project extracted:", extract_dir.exists())
+print("Project folder:", extract_dir)
+```
+
+Set the working directory to the extracted project folder:
+
+```python
+import os
+
+os.chdir("/content/tata_play_copilot_fixed")
+print("Current directory:", os.getcwd())
+```
+
+### 4. Initialize and validate the policy assistant
+
+Change to the project root and initialize the RAG policy assistant:
+
+```python
+import os
+os.chdir("/content/tata_play_copilot_fixed")
+
+import policy_assistant
+
+policy_assistant.initialize_policy_assistant()
+```
+
+The policy assistant loads the five policy documents, creates text chunks, generates embeddings, and initializes the ChromaDB collection.
+
+Expected initialization:
+
+- Policy documents loaded: 5
+- Text chunks created: 13
+- Vector collection initialized successfully
+
+### 5. Run the retention copilot
+
+Compile the copilot module:
+
+```python
+!python -m py_compile copilot.py
+```
+
+Run the retention workflow:
+
+```python
+import copilot
+
+copilot.main()
+```
+
+The workflow processes the 15 subscribers in `outputs/retention_priority.csv`, retrieves relevant policy context, generates retention briefs, validates the structured responses, and saves the results.
+
+### 6. Verify the output
+
+The final output is:
+
+`outputs/retention_briefs.jsonl`
+
+The validated run produced:
+
+| Validation metric | Result |
+|---|---:|
+| Total subscriber briefs | 15 |
+| Successful briefs | 15 |
+| Manual-review cases | 0 |
+| Unique subscriber IDs | 15 |
+| Missing required fields | 0 |
+| Policy source consistency | 15/15 |
+
+The vector database is initialized in memory from the policy documents during execution. It is not a persistent production database.
+
+---
+# Limitations and Next Steps
+
+## Limitations
+
+- The project uses simulated Tata Play subscriber, recharge, and support-ticket data rather than real production data.
+- Churn predictions are based on the available historical dataset and should not be treated as guaranteed future outcomes.
+- The churn model's performance may change when applied to real-world subscriber data.
+- Subscriber segmentation and revenue-at-risk estimates depend on the selected features and modeling assumptions.
+- The RAG policy assistant uses a small set of five policy documents and retrieves the top three relevant chunks.
+- The ChromaDB vector collection is initialized in memory and is not a persistent production database.
+- The retention copilot was validated in Google Colab because of local Windows dependency restrictions.
+
+## Next Steps
+
+- Validate the churn model using real subscriber and recharge data.
+- Monitor model performance and recalibrate the churn probability threshold as new data becomes available.
+- Expand the policy knowledge base and evaluate retrieval quality with a larger question set.
+- Integrate the copilot with a customer-support platform for agent-assisted workflows.
+- Add monitoring, logging, and human approval before applying retention offers to real subscribers.
+
+---
 # Conclusion
 
 The Tata Play Subscriber Retention & Support Copilot demonstrates an end-to-end approach to combining data analytics, machine learning, and generative AI for subscription-business retention.

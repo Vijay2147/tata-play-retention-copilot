@@ -29,3 +29,13 @@ data/clean/subscriber_churn_predictions.csv
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Local embedding model artifacts
+models/
+
+# Temporary packaging files
+*.zip
+
+# Temporary diagnostic scripts
+test_embedding.py
+test_features.py
